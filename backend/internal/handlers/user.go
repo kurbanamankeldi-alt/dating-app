@@ -1,35 +1,56 @@
-package handlers
+package handler
 
 import (
- "fmt"
- "encoding/json"
- "net/http"
+    "encoding/json"
+    "net/http"
+	"fmt"
 
- "dating-app/backend/pg"
- "dating-app/backend/internal/middleware"
- "dating-app/backend/internal/service" 
+    "dating-app/backend/internal/service"
 )
 
+type AuthHandler struct {
+    authService *service.AuthService
+}
 
-func CreateUser(w http.ResponseWriter, r *http.Request) {
- var user pg.User
- json.NewDecoder(r.Body).Decode(&user)
- fmt.Println(user)
+func NewAuthHandler(s *service.AuthService) *AuthHandler {
+    return &AuthHandler{
+        authService: s,
+    }
+}
 
- hashedPassword, err := middleware.HashPassword(user.PasswordHash)
+type CreateUserRequest struct {
+    Email    string `json:"email"`
+    Password string `json:"password"`
+}
 
- if err != nil {
-	fmt.Println("something incorrect")
- }
+func (h *AuthHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
+    var req CreateUserRequest
 
- record, err := service.CreateUser(user.Email, hashedPassword)
+    err := json.NewDecoder(r.Body).Decode(&req)
+    if err != nil {
+		fmt.Println(err)
+        http.Error(w, "Invalid request body", http.StatusBadRequest)
+        return
+    }
 
- if err != nil {
-	fmt.Println("something incorrect")
- }
+	fmt.Println(req)
 
- fmt.Println(record)
+    user, err := h.authService.CreateUser(
+        r.Context(),
+        req.Email,
+        req.Password,
+    )
+    if err != nil {
+		fmt.Println(err)
+        http.Error(w, "Could not create user", http.StatusInternalServerError)
+        return
+    }
 
- w.WriteHeader(http.StatusCreated)
- json.NewEncoder(w).Encode(user)
+    w.Header().Set("Content-Type", "application/json")
+    w.WriteHeader(http.StatusCreated)
+
+    json.NewEncoder(w).Encode(map[string]any{
+        "id":    user.ID,
+        "email": user.Email,
+    })
 }

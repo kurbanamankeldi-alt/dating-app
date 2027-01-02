@@ -7,10 +7,15 @@ import (
     "os/signal"
     "fmt"
 
+    "net/http"
+    "github.com/gorilla/mux"
+
     "github.com/jackc/pgx/v5/pgxpool"
     "dating-app/backend/config"
     "dating-app/backend/pg"
 
+    "dating-app/backend/internal/repository"
+    "dating-app/backend/internal/service"
     "dating-app/backend/internal/handlers"
 )
 
@@ -39,10 +44,19 @@ func main() {
 
     queries := pg.New(pool)
 
+    // Repository
+    userRepo := repository.NewUserRepository(queries)
+
+    // Service
+    authService := service.NewAuthService(userRepo)
+
+    // Handler
+    authHandler := handler.NewAuthHandler(authService)    
+
     //adding router and registering handlers
     router := mux.NewRouter()
 
-    router.HandleFunc("/users", handlers.CreateUser).Methods("POST")    
+    router.HandleFunc("/users", authHandler.CreateUser).Methods("POST")    
 
     fmt.Println("Server starting on :8080")
     http.ListenAndServe(":8080", router)    

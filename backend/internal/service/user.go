@@ -2,16 +2,31 @@ package service
 
 import (
     "context"
+    "golang.org/x/crypto/bcrypt"
     "dating-app/backend/pg"
+    "dating-app/backend/internal/repository"
 )
 
-func CreateUser(ctx context.Context, query *pg.Queries, email string, hash string) (*pg.User, error) {
-    newUser, err := query.CreateUser(ctx, pg.CreateUserParams{
-        Email: email,
-        PasswordHash: hash,
-    })
-    if err != nil {
-        return nil, err
+type AuthService struct {
+    users *repository.UserRepository
+}
+
+func NewAuthService(users *repository.UserRepository) *AuthService {
+    return &AuthService{
+        users: users,
     }
-    return &newUser, nil
+}
+
+func (s *AuthService) CreateUser(ctx context.Context, email, password string) (pg.User, error) {
+    passwordHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+
+    if err != nil {
+        return pg.User{}, err
+    }
+
+    return s.users.CreateUser(
+        ctx,
+        email,
+        string(passwordHash),
+    )
 }

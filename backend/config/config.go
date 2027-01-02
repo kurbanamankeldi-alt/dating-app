@@ -1,17 +1,25 @@
-package helpers
+package config
 
 import (
     "fmt"
     "log/slog"
     "os"
+    "regexp"
 
     "github.com/joho/godotenv"
 )
 
+const projectDirName = "backend"
+
 func LoadEnv() {
-    // Load environment variables from .env file
-    if err := godotenv.Load(); err != nil {
-        slog.Error("Error loading .env file", "error", err)
+    projectName := regexp.MustCompile(`^(.*` + projectDirName + `)`)
+    currentWorkDirectory, _ := os.Getwd()
+    rootPath := projectName.Find([]byte(currentWorkDirectory))
+
+    err := godotenv.Load(string(rootPath) + `/.env`)
+
+    if err != nil {
+        slog.Error("Error loading .env file")
     }
 }
 
