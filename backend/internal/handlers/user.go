@@ -4,6 +4,9 @@ import (
     "encoding/json"
     "net/http"
 	"fmt"
+    
+    "errors"
+    "github.com/jackc/pgx/v5/pgconn"
 
     "dating-app/backend/internal/service"
 )
@@ -33,13 +36,32 @@ func (h *AuthHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
         return
     }
 
-	fmt.Println(req)
+	if !IsValidUserEmail(req.Email) {
+        http.Error(w, "Invalid email address", http.StatusBadRequest)
+        return
+    }
+
+	if !IsValidPasswordFormat(req.Password) {
+        http.Error(w, "Invalid password", http.StatusBadRequest)
+        return
+    }    
 
     user, err := h.authService.CreateUser(
         r.Context(),
         req.Email,
         req.Password,
     )
+
+     //check if user email exists
+    var pgErr *pgconn.PgError
+
+    if errors.As(err, &pgErr) {
+        if pgErr.Code == "23505" {
+            http.Error(w, "The email address is already in use", http.StatusConflict)
+            return
+        }
+    }
+
     if err != nil {
 		fmt.Println(err)
         http.Error(w, "Could not create user", http.StatusInternalServerError)

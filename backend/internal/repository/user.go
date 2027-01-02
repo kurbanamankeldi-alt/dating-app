@@ -21,3 +21,7 @@ func (r *UserRepository) CreateUser(ctx context.Context, email string, passwordH
         PasswordHash: passwordHash,
     })
 }
+
+func (r *UserRepository) GetUserByEmail(ctx context.Context, email string) (pg.User, error) {
+    return r.queries.GetUserByEmail(ctx, email)
+}
