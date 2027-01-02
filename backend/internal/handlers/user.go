@@ -1,21 +1,35 @@
 package handlers
 
 import (
- "encoding/json"
  "fmt"
+ "encoding/json"
  "net/http"
- "strconv"
 
- "github.com/gorilla/mux"
+ "dating-app/backend/pg"
+ "dating-app/backend/internal/middleware"
+ "dating-app/backend/internal/service" 
 )
 
 
-func createuser(w http.ResponseWriter, r *http.Request) {
- var user User
+func CreateUser(w http.ResponseWriter, r *http.Request) {
+ var user pg.User
  json.NewDecoder(r.Body).Decode(&user)
- user.ID = nextID
- nextID++
- users = append(users, user)
+ fmt.Println(user)
+
+ hashedPassword, err := middleware.HashPassword(user.PasswordHash)
+
+ if err != nil {
+	fmt.Println("something incorrect")
+ }
+
+ record, err := service.CreateUser(user.Email, hashedPassword)
+
+ if err != nil {
+	fmt.Println("something incorrect")
+ }
+
+ fmt.Println(record)
+
  w.WriteHeader(http.StatusCreated)
  json.NewEncoder(w).Encode(user)
 }
